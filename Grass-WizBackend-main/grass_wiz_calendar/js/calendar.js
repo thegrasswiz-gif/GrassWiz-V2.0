@@ -70,9 +70,11 @@ function renderCalendar() {
       cell.innerHTML = `<div class="daynum"><span>${d.getDate()}</span>${dayJobs.length ? `<span class="dotcount">${dayJobs.length}</span>` : offBadge}</div>`;
       
       dayJobs.slice(0,3).forEach(job => {
+        const done = job.status === 'Completed';
+        const missed = !done && job.date < todayISO(); // open work left behind by the calendar
         let chip = document.createElement('span');
-        chip.className = 'jobchip ' + (job.status === 'Pending' ? 'pending' : '') + (job.kind === 'inspection' ? ' inspection' : '');
-        chip.textContent = (job.kind === 'inspection' ? '🔍 ' : '') + (job.time ? job.time + ' ' : '') + job.customer;
+        chip.className = 'jobchip' + (done ? ' done' : '') + (missed ? ' missed' : '') + (job.status === 'Pending' ? ' pending' : '') + (job.kind === 'inspection' ? ' inspection' : '');
+        chip.textContent = (done ? '✓ ' : missed ? '✕ ' : '') + (job.kind === 'inspection' ? '🔍 ' : '') + (job.time ? job.time + ' ' : '') + job.customer;
         cell.appendChild(chip);
       });
       if(dayJobs.length > 3) { let more = document.createElement('div'); more.className = 'muted'; more.style.fontSize = '9px'; more.textContent = `+${dayJobs.length - 3} more`; cell.appendChild(more); }
@@ -107,7 +109,7 @@ function updateSidebar() {
   const shownJobs = visibleJobs();
   // The numbers on the stat boxes use the same selectors as the lists they open (js/actions.js)
   const jobsThisMonth = getCompletedInMonth(viewDate.getFullYear(), viewDate.getMonth()).length;
-  const upcomingCount = getUpcomingJobs().length;
+  const upcomingCount = getUpcomingJobs('month', viewDate).length;
   const recurringCount = getRecurringJobs().length;
   const dueCount = getDueJobs().length;
 
@@ -117,6 +119,8 @@ function updateSidebar() {
   const isThisMonth = viewDate.getFullYear() === now.getFullYear() && viewDate.getMonth() === now.getMonth();
   $('statMonthLabel').textContent = isThisMonth ? 'Jobs Completed This Month'
     : 'Jobs Completed in ' + viewDate.toLocaleDateString(undefined, { month: 'long', year: viewDate.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  $('statUpcomingLabel').textContent = isThisMonth ? 'Upcoming Jobs This Month'
+    : 'Upcoming in ' + viewDate.toLocaleDateString(undefined, { month: 'long', year: viewDate.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   $('statUpcoming').textContent = upcomingCount;
   $('statRecurring').textContent = recurringCount;
   $('statDue').textContent = dueCount;
@@ -135,7 +139,10 @@ function updateSidebar() {
   }
 
   const upcomingList = $('upcomingList'); upcomingList.innerHTML = '';
-  let upcomingJobs = shownJobs.filter(j => j.date >= todayISO() && j.status !== 'Cancelled' && j.status !== 'Completed')
+  // Same window as the stat box: open jobs inside the month the calendar is viewing
+  const upStart = toISODate(new Date(viewDate.getFullYear(), viewDate.getMonth(), 1));
+  const upEnd = toISODate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0));
+  let upcomingJobs = shownJobs.filter(j => j.date >= todayISO() && j.date >= upStart && j.date <= upEnd && j.status !== 'Cancelled' && j.status !== 'Completed')
     .sort((a, b) => { if (a.date !== b.date) return a.date.localeCompare(b.date); return (a.time || '').localeCompare(b.time || ''); });
 
   if(!upcomingJobs.length) {
@@ -153,8 +160,10 @@ function createJobCard(j, isUpcoming = false) {
   card.className = 'jobcard' + (insp ? ' inspection' : '');
   let dateDisplay = isUpcoming ? fmtDate(j.date) : [j.time, j.zone || 'No Zone'].filter(Boolean).join(' · ');
   
+  const missed = j.status !== 'Completed' && j.status !== 'Cancelled' && j.date < todayISO();
+  const statusText = missed ? 'Missed' : String(j.status || '');
   card.innerHTML = `
-    <div class="jobcardtop"><div><h4>${insp ? '<span class="badge-inspection">Inspection</span>' : tierBadgeHTML(membershipForJob(j))}${esc(j.customer)}</h4><span style="font-size:10px; color:var(--text-muted);">${esc(dateDisplay)}</span></div><span class="status ${esc(String(j.status || '').replaceAll(' ','-'))}">${esc(j.status)}</span></div>
+    <div class="jobcardtop"><div><h4>${insp ? '<span class="badge-inspection">Inspection</span>' : tierBadgeHTML(membershipForJob(j))}${esc(j.customer)}</h4><span style="font-size:10px; color:var(--text-muted);">${esc(dateDisplay)}</span></div><span class="status ${esc(statusText.replaceAll(' ','-'))}">${esc(statusText)}</span></div>
     <p><i class="fas fa-map-marker-alt"></i> ${esc(j.address)}</p>
     <p><i class="fas fa-hard-hat"></i> ${insp ? 'Inspector' : 'Tech'}: ${esc(j.technician) || 'Not assigned'}</p>
     <div class="cardbuttons">

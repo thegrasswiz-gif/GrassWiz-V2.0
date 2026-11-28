@@ -73,7 +73,7 @@
 
     <section class="stats">
       <div class="stat clickable" data-stat="completed" role="button" tabindex="0" title="See the completed jobs"><i class="fas fa-calendar-check"></i><span id="statMonthLabel">Jobs Completed This Month</span><strong id="statMonth">0</strong></div>
-      <div class="stat clickable" data-stat="upcoming" role="button" tabindex="0" title="See the upcoming jobs"><i class="fas fa-clock"></i><span>Upcoming jobs</span><strong id="statUpcoming">0</strong></div>
+      <div class="stat clickable" data-stat="upcoming" role="button" tabindex="0" title="See the upcoming jobs"><i class="fas fa-clock"></i><span id="statUpcomingLabel">Upcoming jobs</span><strong id="statUpcoming">0</strong></div>
       <div class="stat clickable" data-stat="recurring" role="button" tabindex="0" title="See the recurring jobs"><i class="fas fa-sync-alt"></i><span>Recurring Jobs</span><strong id="statRecurring">0</strong></div>
       <div class="stat clickable" data-stat="due" role="button" tabindex="0" title="Customers with nothing booked whose last job was 20+ days ago"><i class="fas fa-exclamation-triangle"></i><span>Due for Next Service</span><strong id="statDue">0</strong></div>
     </section>
@@ -119,6 +119,11 @@
         <button class="secondary" id="actionJumpBtn"><i class="fas fa-calendar-day"></i> Jump to Month</button>
         <input type="month" id="actionMonthPicker" class="month-picker" aria-label="Jump to month" tabindex="-1">
       </div>
+      <select id="upcomingRangeSel" class="customer-filter hidden" onchange="setUpcomingRange(this.value)" title="How far ahead to show">
+        <option value="week">This week</option>
+        <option value="month" selected>This month</option>
+        <option value="all">All upcoming</option>
+      </select>
     </div>
     <section class="panel action-panel"><div class="action-grid" id="actionGrid"></div></section>
   </div>
@@ -183,15 +188,14 @@
    <div class="formgrid">
     <div class="field full"><label>Phone *</label><input id="phone" inputmode="tel" autocomplete="off" required placeholder="876-555-1234 or +1 876 555 1234">
       <div id="customerLookup" class="lookup hidden"></div></div>
-    <div class="field full"><label>Client Name *</label><input id="customer" required placeholder="e.g. Shaniel Williams"></div>
+    <div class="field full"><label>Client Name *</label><input id="customer" required placeholder="e.g. Jane Brown"></div>
     <div class="field full"><label>Email</label><input id="email" type="email" placeholder="client@email.com"></div>
     <div class="field full"><label>Job Address / Area *</label><input id="address" required placeholder="Street, community, parish"></div>
     <div class="field full"><label>Directions</label><input id="directions" placeholder="Landmarks, gate codes, etc."></div>
     
     <div class="field full">
         <label>Zone / Parish *</label>
-        <input id="zone" list="zoneList" required placeholder="e.g. St. Catherine" oninput="checkZoneSuggestion()">
-        <datalist id="zoneList"><option>St. Catherine</option><option>Kingston</option><option>St. Andrew</option><option>Clarendon</option><option>Manchester</option></datalist>
+        <select id="zone" required onchange="checkZoneSuggestion()"></select>
         <div id="zoneSuggestion" class="hidden" style="background:var(--primary-light); color:var(--primary); padding:8px; border-radius:6px; font-size:12px; margin-top:5px; cursor:pointer; border:1px solid var(--primary);"></div>
     </div>
     <div class="field"><label id="technicianLabel">Technician</label><select id="technician"><option value="">-- Assign Tech --</option></select></div>
@@ -290,7 +294,7 @@
     <div class="field full"><label>Email</label><input id="custEmail" type="email"></div>
     <div class="field full"><label>Address</label><input id="custAddress"></div>
     <div class="field full"><label>Directions</label><input id="custDirections"></div>
-    <div class="field full"><label>Zone / Parish</label><input id="custZone"></div>
+    <div class="field full"><label>Zone / Parish</label><select id="custZone"></select></div>
    </div>
    <p id="custMembership" style="margin:10px 0 0; font-weight:700;"></p>
    <p class="action-sub" id="custSummary" style="margin:10px 0 0;"></p>
@@ -391,7 +395,7 @@
    <div class="formgrid">
     <div class="field full"><label>Full Name *</label><input id="empName" required></div>
     <div class="field"><label>Phone</label><input id="empPhone"></div>
-    <div class="field"><label>Email</label><input id="empEmail" type="email"></div>
+    <div class="field"><label>Email / Portal username</label><input id="empEmail" type="text" placeholder="email or username" onchange="normalizePortalEmail(this)"></div>
     <div class="field full"><label>Address</label><input id="empAddress"></div>
     
     <div class="field"><label>Department</label><select id="empDept"><option>Landscape</option><option>Office</option><option>Maintenance</option></select></div>

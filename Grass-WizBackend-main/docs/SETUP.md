@@ -17,6 +17,9 @@ Do these once, in order. You need a free Supabase account and (to publish) a Net
 | `02-auth-policies.sql` | Replaces any old "allow everyone" rules with signed-in-only rules and makes the `documents` storage bucket private | Existing project that was set up before the login existed (harmless to run on a new one) |
 | `03-payslip-gross.sql` | Adds the `gross_pay` column used for year-to-date gross | Existing project created before this column existed |
 | `04-customers-inspections.sql` | Adds `customers`, the customer change log and site inspections (`jobs.kind`, `jobs.customer_id`), and turns your existing jobs into customer records | Needed for the phone-number lookup and Site Inspections |
+| `04-payslip-details.sql` | Adds `payslips.details`, the saved breakdown that lets history reprint a full payslip | Needed for full payslip reprints from history |
+| `05-attendance-admin-lock.sql` | Creates the `admins` table and restricts edits to attendance older than 7 days to admin accounts | Needed for the "Unlock Past" admin check |
+| `06-tech-portal.sql` | Links logins to technicians by email and scopes access: techs read only their own jobs and can only mark them complete | Needed for the Tech Portal (`tech.html`) |
 
 All of them can be re-run safely.
 
@@ -28,11 +31,23 @@ All of them can be re-run safely.
 3. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up". Otherwise anyone could register using the public key.
 4. **Authentication → URL Configuration**: set **Site URL** to your Netlify address and add `https://YOUR-SITE/reset-password.html` to **Redirect URLs** (needed for "Forgot password").
 
-## 4. Deploy
+## 4. Tech portal accounts (optional)
+The **Tech Portal** (`tech.html`, linked from the sign-in page) is a mobile page where field staff see only today's jobs assigned to them and mark them complete with closing remarks. To give a technician access:
+1. On their employee record (Team & Payroll → the employee), put their **work email** in the Email field.
+2. **Authentication → Users → Add user** with that same email and a password for them.
+3. Run `sql/06-tech-portal.sql` once if you have not already.
+
+**Techs without an email address:** type just a username (e.g. `donovan`) in the employee's Email field — it auto-expands to `donovan@tech.thegrasswizz.com` when you leave the field. Then create the Auth user with that same address (`donovan@tech.thegrasswizz.com`) and a password. It does not need to be a real mailbox since "Auto Confirm User" sends nothing. The tech then signs in at `tech.html` with just the username (`donovan`) + password — the portal appends the domain itself.
+
+That is the whole link: the login email must match the Email on the employee record. Technicians cannot see payroll, attendance, other employees, or jobs assigned to anyone else — enforced by the database, not the page. An admin who is also on the team list keeps full office access. Office accounts (emails not on the team list) are unaffected.
+
+**Install as an app:** `tech.html` is a PWA. Android: open the portal in Chrome → ⋮ menu → **Add to Home screen / Install app**. iPhone: Safari → Share → **Add to Home Screen**. It then opens full-screen with its own icon, and the login page still loads on a dead connection (jobs need signal to fetch). The service worker (`sw.js`) only caches portal files — the office app is untouched.
+
+## 5. Deploy
 **Drag and drop:** at [app.netlify.com/drop](https://app.netlify.com/drop), drop the whole `grass_wiz_calendar` folder.
 **From GitHub:** Add new site → Import project; Base directory and Publish directory both `grass_wiz_calendar`; no build command.
 
-## 5. Check it works
+## 6. Check it works
 Open the site → you land on the sign-in page → sign in → add a job, add an employee, upload a document. Press F12 and check the Console for red errors if something fails.
 
 ## Troubleshooting
@@ -45,7 +60,7 @@ Open the site → you land on the sign-in page → sign in → add a job, add an
 
 ## Good to know
 - Every signed-in user can see everything, including Team & Payroll. Per-role access (for example, admins only) would be a future change.
-- The code inside the app that unlocks past attendance uses a fixed password stored in `js/attendance.js`. Treat it as a speed bump, not security, and change it if staff should not know it.
+- Only admin accounts can change attendance older than 7 days ("Unlock Past"). The list of admins lives in the `admins` table — add or remove rows in the SQL Editor or Table Editor (the table is not readable from the app by design). Enforced by the database (`sql/05-attendance-admin-lock.sql`), not just the page.
 
 ## Customers and inspections (what the upgrade does)
 - Run `sql/apply-all-updates.sql` **before** deploying this version. Until then the app still saves ordinary jobs (without the customer link), but Site Inspections will say the database needs the upgrade.
