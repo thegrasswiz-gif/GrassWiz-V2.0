@@ -140,10 +140,6 @@ window.openProfile = async (techId) => {
     [currentTechAttendance, techPayslips] = await Promise.all([sbFetchAttendance(techId), sbFetchPayslips(techId)]);
     
     attViewDate = new Date(); 
-    isAttUnlocked = false;
-    $('unlockAttBtn').innerHTML = '<i class="fas fa-lock"></i> Unlock Past';
-    $('unlockAttBtn').style.background = '#fef3c7';
-    $('unlockAttBtn').style.color = '#92400e';
     
     calculateProfileStats();
     renderAttendanceCalendar();

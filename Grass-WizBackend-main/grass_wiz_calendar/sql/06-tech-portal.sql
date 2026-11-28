@@ -10,8 +10,8 @@
 --      jobs Completed with closing remarks — nothing else can be changed
 --   3. Re-scopes the access rules:
 --      - jobs: techs READ only their own; writing/deleting is staff only
---      - technicians, attendance, payslips, customers, customer_changes:
---        staff only — techs cannot see payroll or other people's records
+--      - attendance: any signed-in user can read and add/change any date
+--      - technicians, payslips, customers, customer_changes: staff only
 --      - staff = admin (admins table) or any account not on the team list,
 --        so every existing office login keeps full access unchanged
 -- ============================================
@@ -85,30 +85,29 @@ CREATE POLICY "Staff update jobs" ON jobs
 CREATE POLICY "Staff delete jobs" ON jobs
   FOR DELETE TO authenticated USING (public.gw_is_staff());
 
--- attendance: the rules from 05-attendance-admin-lock.sql, now staff-only
+-- attendance: all signed-in accounts may read and add/change any date
 DROP POLICY IF EXISTS "Authenticated access to attendance" ON attendance;
 DROP POLICY IF EXISTS "Signed-in users read attendance" ON attendance;
 DROP POLICY IF EXISTS "Recent attendance insert" ON attendance;
 DROP POLICY IF EXISTS "Recent attendance update" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance update" ON attendance;
 DROP POLICY IF EXISTS "Admins delete attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff read attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff insert recent attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff update recent attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff insert attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff update attendance" ON attendance;
 
-CREATE POLICY "Staff read attendance" ON attendance
-  FOR SELECT TO authenticated USING (public.gw_is_staff());
-
-CREATE POLICY "Staff insert recent attendance" ON attendance
+CREATE POLICY "Signed-in users read attendance" ON attendance
+  FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Signed-in attendance insert" ON attendance
   FOR INSERT TO authenticated
-  WITH CHECK (public.gw_is_admin()
-              OR (public.gw_my_tech_name() IS NULL
-                  AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7));
-
-CREATE POLICY "Staff update recent attendance" ON attendance
+  WITH CHECK (true);
+CREATE POLICY "Signed-in attendance update" ON attendance
   FOR UPDATE TO authenticated
-  USING (public.gw_is_admin()
-         OR (public.gw_my_tech_name() IS NULL
-             AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7))
-  WITH CHECK (public.gw_is_admin()
-              OR (public.gw_my_tech_name() IS NULL
-                  AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7));
+  USING (true)
+  WITH CHECK (true);
 
 CREATE POLICY "Admins delete attendance" ON attendance
   FOR DELETE TO authenticated USING (public.gw_is_admin());

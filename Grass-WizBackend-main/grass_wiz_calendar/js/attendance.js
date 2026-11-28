@@ -54,25 +54,6 @@ window.changeAttMonth = (offset) => {
   renderAttendanceCalendar();
 };
 
-// Unlocking past attendance needs an admin account — the database enforces the
-// same rule (sql/05-attendance-admin-lock.sql), so this is only about the view
-window.unlockAttendance = async () => {
-  if (isAttUnlocked) return;
-  try {
-    const { data: isAdmin, error } = await sb.rpc('gw_is_admin');
-    if (error) throw error;
-    if (!isAdmin) { alert('Only admin accounts can unlock past attendance.'); return; }
-    isAttUnlocked = true;
-    $('unlockAttBtn').innerHTML = '<i class="fas fa-unlock"></i> Unlocked';
-    $('unlockAttBtn').style.background = '#d1fae5';
-    $('unlockAttBtn').style.color = '#065f46';
-    renderAttendanceCalendar();
-  } catch (e) {
-    console.error(e);
-    alert('Could not check admin access. Please try again.');
-  }
-};
-
 function renderAttendanceCalendar() {
   const container = $('profAttendanceScroll');
   container.innerHTML = '';
@@ -97,12 +78,6 @@ function renderAttendanceCalendar() {
   let firstDay = new Date(y, m, 1).getDay();
   let hireDateObj = parseDateSafe(activeEmployee.hire_date);
   
-  let today = new Date();
-  today.setHours(0,0,0,0);
-  
-  let oneWeekAgo = new Date(today);
-  oneWeekAgo.setDate(today.getDate() - 7);
-  
   for (let empty = 0; empty < firstDay; empty++) {
       let emptyDiv = document.createElement('div');
       emptyDiv.className = 'day outside';
@@ -110,17 +85,13 @@ function renderAttendanceCalendar() {
   }
   
   for (let day = 1; day <= daysInMonth; day++) {
-    let dateObj = new Date(y, m, day, 0, 0, 0, 0);
+    let dateObj = new Date(y, m, day, 12, 0, 0, 0);
     let dateStr = y + '-' + String(m+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
     let dayOfWeek = dateObj.getDay();
     
     let isOff = dayOfWeek === 0 || isOffSaturday(dateObj);
     
     let isBeforeHire = dateObj < hireDateObj;
-    let isFuture = dateObj > today;
-    let isTooOld = dateObj < oneWeekAgo && !isAttUnlocked;
-    
-    let isLocked = isBeforeHire || isFuture || isTooOld;
     
     let record = currentTechAttendance.find(a => a.date.split('T')[0] === dateStr);
     let status = record ? record.status : (isOff ? 'Off' : 'Unmarked');
@@ -134,21 +105,19 @@ function renderAttendanceCalendar() {
     if (status === 'Absent (Unpaid)') statusBadge = '<span style="color:#ef4444; font-weight:800; font-size:9px;">A (U)</span>';
     if (status === 'Absent (Paid)') statusBadge = '<span style="color:#f59e0b; font-weight:800; font-size:9px;">A (P)</span>';
 
-    if (isLocked) {
+    if (isBeforeHire) {
       cell.classList.add('locked-day');
       cell.innerHTML = `<div class="daynum"><span>${day}</span><span>🔒</span></div>`;
     } else {
       cell.innerHTML = `<div class="daynum"><span>${day}</span>${offBadge}${statusBadge}</div>`;
-      if (!isOff) {
-          cell.onclick = () => {
-              selectedAttDate = dateStr;
-              selectedAttRecordId = record ? record.id : null;
-              $('attActionDate').textContent = fmtDate(dateStr);
-              $('attStep1').classList.remove('hidden');
-              $('attStep2').classList.add('hidden');
-              $('attActionModalBack').classList.add('open');
-          };
-      }
+      cell.onclick = () => {
+          selectedAttDate = dateStr;
+          selectedAttRecordId = record ? record.id : null;
+          $('attActionDate').textContent = fmtDate(dateStr);
+          $('attStep1').classList.remove('hidden');
+          $('attStep2').classList.add('hidden');
+          $('attActionModalBack').classList.add('open');
+      };
     }
     grid.appendChild(cell);
   }

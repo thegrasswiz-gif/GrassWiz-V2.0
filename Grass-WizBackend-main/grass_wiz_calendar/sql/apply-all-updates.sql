@@ -13,9 +13,9 @@
 --      payslips.details (full breakdown so history can reprint a payslip)
 --   4. Adds customers (found by phone number), the customer change log and
 --      site inspections (jobs.kind), and links existing jobs to customers
---   5. Restricts attendance edits older than 7 days to admin accounts
+--   5. Allows signed-in users to add or change attendance for any date
 --   6. Tech portal: technician logins see only their own jobs and can only
---      mark them complete; everything else is staff-only
+--      mark them complete; attendance is shared with signed-in users
 --
 -- Run it AFTER you have created at least one user under
 -- Authentication > Users, otherwise nobody can sign in to see the data.
@@ -172,7 +172,7 @@ WHERE customer_id IS NULL
   );
 
 
--- 5) ATTENDANCE: ONLY ADMINS EDIT RECORDS OLDER THAN 7 DAYS ------------
+-- 5) ATTENDANCE: SIGNED-IN USERS MAY EDIT ANY DATE ---------------------
 --    admins table (emails only), gw_is_admin() helper, and per-action policies.
 CREATE TABLE IF NOT EXISTS admins (
     email TEXT PRIMARY KEY
@@ -191,18 +191,24 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 DROP POLICY IF EXISTS "Authenticated access to attendance" ON attendance;
+DROP POLICY IF EXISTS "Signed-in users read attendance" ON attendance;
+DROP POLICY IF EXISTS "Recent attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Recent attendance update" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance update" ON attendance;
+DROP POLICY IF EXISTS "Admins delete attendance" ON attendance;
 
 CREATE POLICY "Signed-in users read attendance" ON attendance
   FOR SELECT TO authenticated USING (true);
 
-CREATE POLICY "Recent attendance insert" ON attendance
+CREATE POLICY "Signed-in attendance insert" ON attendance
   FOR INSERT TO authenticated
-  WITH CHECK (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7);
+  WITH CHECK (true);
 
-CREATE POLICY "Recent attendance update" ON attendance
+CREATE POLICY "Signed-in attendance update" ON attendance
   FOR UPDATE TO authenticated
-  USING (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7)
-  WITH CHECK (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7);
+  USING (true)
+  WITH CHECK (true);
 
 CREATE POLICY "Admins delete attendance" ON attendance
   FOR DELETE TO authenticated USING (public.gw_is_admin());
@@ -256,30 +262,28 @@ CREATE POLICY "Staff update jobs" ON jobs
 CREATE POLICY "Staff delete jobs" ON jobs
   FOR DELETE TO authenticated USING (public.gw_is_staff());
 
--- Re-scope attendance to staff as well (techs see no attendance records)
+-- Attendance is shared with signed-in users; edits have no 7-day cutoff
 DROP POLICY IF EXISTS "Signed-in users read attendance" ON attendance;
 DROP POLICY IF EXISTS "Recent attendance insert" ON attendance;
 DROP POLICY IF EXISTS "Recent attendance update" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance update" ON attendance;
 DROP POLICY IF EXISTS "Admins delete attendance" ON attendance;
 DROP POLICY IF EXISTS "Staff read attendance" ON attendance;
 DROP POLICY IF EXISTS "Staff insert recent attendance" ON attendance;
 DROP POLICY IF EXISTS "Staff update recent attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff insert attendance" ON attendance;
+DROP POLICY IF EXISTS "Staff update attendance" ON attendance;
 
-CREATE POLICY "Staff read attendance" ON attendance
-  FOR SELECT TO authenticated USING (public.gw_is_staff());
-CREATE POLICY "Staff insert recent attendance" ON attendance
+CREATE POLICY "Signed-in users read attendance" ON attendance
+  FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Signed-in attendance insert" ON attendance
   FOR INSERT TO authenticated
-  WITH CHECK (public.gw_is_admin()
-              OR (public.gw_my_tech_name() IS NULL
-                  AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7));
-CREATE POLICY "Staff update recent attendance" ON attendance
+  WITH CHECK (true);
+CREATE POLICY "Signed-in attendance update" ON attendance
   FOR UPDATE TO authenticated
-  USING (public.gw_is_admin()
-         OR (public.gw_my_tech_name() IS NULL
-             AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7))
-  WITH CHECK (public.gw_is_admin()
-              OR (public.gw_my_tech_name() IS NULL
-                  AND date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7));
+  USING (true)
+  WITH CHECK (true);
 CREATE POLICY "Admins delete attendance" ON attendance
   FOR DELETE TO authenticated USING (public.gw_is_admin());
 

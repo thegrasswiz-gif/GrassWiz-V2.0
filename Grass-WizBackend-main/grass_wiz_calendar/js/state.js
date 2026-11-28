@@ -7,7 +7,6 @@ let selectedAttDate = null, selectedAttRecordId = null;
 let currentPayPeriod = { start: null, end: null };
 let jobToPrintId = null;
 let attViewDate = new Date(); 
-let isAttUnlocked = false;
 let searchTerm = '';
 let customers = [], customerChanges = [], customersAvailable = true;
 let formKind = 'job';            // 'job' | 'inspection' (the switch inside the Add form)

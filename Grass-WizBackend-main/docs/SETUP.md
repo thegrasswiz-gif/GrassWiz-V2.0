@@ -18,12 +18,12 @@ Do these once, in order. You need a free Supabase account and (to publish) a Net
 | `03-payslip-gross.sql` | Adds the `gross_pay` column used for year-to-date gross | Existing project created before this column existed |
 | `04-customers-inspections.sql` | Adds `customers`, the customer change log and site inspections (`jobs.kind`, `jobs.customer_id`), and turns your existing jobs into customer records | Needed for the phone-number lookup and Site Inspections |
 | `04-payslip-details.sql` | Adds `payslips.details`, the saved breakdown that lets history reprint a full payslip | Needed for full payslip reprints from history |
-| `05-attendance-admin-lock.sql` | Creates the `admins` table and restricts edits to attendance older than 7 days to admin accounts | Needed for the "Unlock Past" admin check |
+| `05-attendance-admin-lock.sql` | Creates the `admins` table and allows signed-in users to add or change attendance for any date | Needed for attendance policies |
 | `06-tech-portal.sql` | Links logins to technicians by email and scopes access: techs read only their own jobs and can only mark them complete | Needed for the Tech Portal (`tech.html`) |
 
 All of them can be re-run safely.
 
-**Already have a working database?** Skip the table above and run just `apply-all-updates.sql`. It does steps 02, 03 and 04 in one go and prints a check of the result.
+**Already have a working database?** Skip the table above and run just `apply-all-updates.sql`. It applies the schema and access-policy updates in one go and prints a check of the result.
 
 ## 3. Storage and accounts
 1. **Storage**: if `02-auth-policies.sql` was not run, create a **private** bucket named `documents` (employee IDs and contracts go here).
@@ -39,7 +39,7 @@ The **Tech Portal** (`tech.html`, linked from the sign-in page) is a mobile page
 
 **Techs without an email address:** type just a username (e.g. `donovan`) in the employee's Email field — it auto-expands to `donovan@tech.thegrasswizz.com` when you leave the field. Then create the Auth user with that same address (`donovan@tech.thegrasswizz.com`) and a password. It does not need to be a real mailbox since "Auto Confirm User" sends nothing. The tech then signs in at `tech.html` with just the username (`donovan`) + password — the portal appends the domain itself.
 
-That is the whole link: the login email must match the Email on the employee record. Technicians cannot see payroll, attendance, other employees, or jobs assigned to anyone else — enforced by the database, not the page. An admin who is also on the team list keeps full office access. Office accounts (emails not on the team list) are unaffected.
+That is the whole link: the login email must match the Email on the employee record. Technicians can read and edit attendance but cannot see payroll, other employees, or jobs assigned to anyone else — enforced by the database, not the page. An admin who is also on the team list keeps full office access. Office accounts (emails not on the team list) are unaffected.
 
 **Install as an app:** `tech.html` is a PWA. Android: open the portal in Chrome → ⋮ menu → **Add to Home screen / Install app**. iPhone: Safari → Share → **Add to Home Screen**. It then opens full-screen with its own icon, and the login page still loads on a dead connection (jobs need signal to fetch). The service worker (`sw.js`) only caches portal files — the office app is untouched.
 
@@ -59,8 +59,8 @@ Open the site → you land on the sign-in page → sign in → add a job, add an
 - **Reset someone's password yourself** — Authentication → Users → the user → Send password recovery.
 
 ## Good to know
-- Every signed-in user can see everything, including Team & Payroll. Per-role access (for example, admins only) would be a future change.
-- Only admin accounts can change attendance older than 7 days ("Unlock Past"). The list of admins lives in the `admins` table — add or remove rows in the SQL Editor or Table Editor (the table is not readable from the app by design). Enforced by the database (`sql/05-attendance-admin-lock.sql`), not just the page.
+- Office accounts can see everything, including Team & Payroll. Technician portal accounts have the reduced access described above.
+- Any signed-in account can read, add, or change attendance for any date. Technician portal accounts can also access attendance; payroll and employee records remain staff-only. Dates before an employee's hire date remain locked in the calendar. The database enforces signed-in access; the hire-date lock is enforced by the calendar.
 
 ## Customers and inspections (what the upgrade does)
 - Run `sql/apply-all-updates.sql` **before** deploying this version. Until then the app still saves ordinary jobs (without the customer link), but Site Inspections will say the database needs the upgrade.

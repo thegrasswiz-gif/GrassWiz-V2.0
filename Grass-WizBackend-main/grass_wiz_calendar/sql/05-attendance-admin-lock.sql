@@ -1,15 +1,13 @@
 -- ============================================
--- ATTENDANCE: only admins may change records older than 7 days
+-- ATTENDANCE: signed-in users may add or update any date
 -- Run once in the Supabase SQL Editor. Safe to re-run.
 --
 -- Creates an admins table (just the admin emails), a gw_is_admin()
 -- helper the app and the policies can call, and replaces the attendance
 -- access rules:
 --   - every signed-in user can READ attendance
---   - any signed-in user can mark attendance for the last 7 days
---   - only admins can add or change older records, or delete any record
--- The app's "Unlock Past" button calls gw_is_admin() instead of asking
--- for a password.
+--   - any signed-in user can add or change attendance for any date
+--   - only admins can delete attendance records
 -- ============================================
 
 CREATE TABLE IF NOT EXISTS admins (
@@ -29,19 +27,24 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 DROP POLICY IF EXISTS "Authenticated access to attendance" ON attendance;
+DROP POLICY IF EXISTS "Signed-in users read attendance" ON attendance;
+DROP POLICY IF EXISTS "Recent attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Recent attendance update" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance insert" ON attendance;
+DROP POLICY IF EXISTS "Signed-in attendance update" ON attendance;
+DROP POLICY IF EXISTS "Admins delete attendance" ON attendance;
 
 CREATE POLICY "Signed-in users read attendance" ON attendance
   FOR SELECT TO authenticated USING (true);
 
--- 7 days, counted in Jamaica time (the app's own cut-off; no DST there)
-CREATE POLICY "Recent attendance insert" ON attendance
+CREATE POLICY "Signed-in attendance insert" ON attendance
   FOR INSERT TO authenticated
-  WITH CHECK (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7);
+  WITH CHECK (true);
 
-CREATE POLICY "Recent attendance update" ON attendance
+CREATE POLICY "Signed-in attendance update" ON attendance
   FOR UPDATE TO authenticated
-  USING (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7)
-  WITH CHECK (public.gw_is_admin() OR date >= (now() AT TIME ZONE 'America/Jamaica')::date - 7);
+  USING (true)
+  WITH CHECK (true);
 
 CREATE POLICY "Admins delete attendance" ON attendance
   FOR DELETE TO authenticated USING (public.gw_is_admin());
