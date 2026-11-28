@@ -552,8 +552,12 @@
   </div>
   
   <div class="formgrid" style="margin-bottom:20px;">
-    <div class="field" style="grid-column: 1 / -1; background: var(--primary-light); padding: 12px; border-radius: 8px; color: var(--primary); font-weight: 700; border: 1px solid var(--primary);">
-      <i class="fas fa-calendar-alt"></i> Pay Cycle: <span id="displayPayCycle">Calculating...</span>
+    <div class="field" style="grid-column: 1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background: var(--primary-light); padding: 12px; border-radius: 8px; color: var(--primary); font-weight: 700; border: 1px solid var(--primary);">
+      <span><i class="fas fa-calendar-alt"></i> Pay Cycle: <span id="displayPayCycle">Calculating...</span></span>
+      <div style="display:flex; gap:8px;">
+        <button class="small secondary" id="prevPayPeriod" type="button" aria-label="Previous pay period"><i class="fas fa-chevron-left"></i> Previous</button>
+        <button class="small secondary" id="nextPayPeriod" type="button" aria-label="Next pay period">Next <i class="fas fa-chevron-right"></i></button>
+      </div>
     </div>
   </div>
 

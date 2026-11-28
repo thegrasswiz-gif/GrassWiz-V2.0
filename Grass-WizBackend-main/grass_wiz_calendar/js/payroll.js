@@ -133,15 +133,18 @@ function generatePayslipHTML(isPreview = false) {
   const { weekdaysWorked, satsWorked, absences, gross, bonus, tax, advance, netPay } = computePayroll();
   
   // Year-to-date GROSS: earnings (basic pay + bonus, before deductions) from payslips in the same
-  // calendar year as this period's end date. Older payslips saved before gross_pay existed fall back to net_pay.
+  // calendar year through this period's end date. Older payslips saved before gross_pay existed fall back to net_pay.
   const totalEarnings = gross + bonus;
   const slipYear = currentPayPeriod.end.getFullYear();
+  const periodEnd = toISODate(currentPayPeriod.end);
   const pastYtd = techPayslips
-    .filter(sl => parseDateSafe(sl.period_end).getFullYear() === slipYear)
+    .filter(sl => {
+      const savedPeriodEnd = String(sl.period_end).split('T')[0];
+      return parseDateSafe(savedPeriodEnd).getFullYear() === slipYear && savedPeriodEnd < periodEnd;
+    })
     .reduce((sum, sl) => sum + Number(sl.gross_pay != null ? sl.gross_pay : sl.net_pay), 0);
   const newYtd = pastYtd + totalEarnings;
 
-  let periodEnd = toISODate(currentPayPeriod.end);
   // Pay periods run 26th-25th, one per month: the period ending in January is No. 1 ... December is No. 12
   let periodNum = currentPayPeriod.end.getMonth() + 1;
 
@@ -169,6 +172,26 @@ function generatePayslipHTML(isPreview = false) {
   return { html, netPay, totalEarnings, newYtd, periodEnd, periodNum, details };
 }
 
+function updatePayslipPayPeriod() {
+  $('displayPayCycle').textContent = `${fmtDate(currentPayPeriod.start)} to ${fmtDate(currentPayPeriod.end)}`;
+  const latestPeriod = getCurrentPayPeriod();
+  $('nextPayPeriod').disabled = currentPayPeriod.end >= latestPeriod.end;
+  calculatePayslip();
+}
+
+function shiftPayslipPayPeriod(months) {
+  const start = new Date(
+    currentPayPeriod.start.getFullYear(),
+    currentPayPeriod.start.getMonth() + months,
+    26
+  );
+  currentPayPeriod = {
+    start,
+    end: new Date(start.getFullYear(), start.getMonth() + 1, 25, 23, 59, 59, 999)
+  };
+  updatePayslipPayPeriod();
+}
+
 // Event wiring — called once from app.js after the user is signed in.
 function initPayroll() {
 
@@ -177,7 +200,6 @@ function initPayroll() {
     $('payslipModalBack').classList.add('open');
     
     currentPayPeriod = getCurrentPayPeriod();
-    $('displayPayCycle').textContent = `${fmtDate(currentPayPeriod.start)} to ${fmtDate(currentPayPeriod.end)}`;
     
     $('cbBonus').checked = false; $('inputBonus').classList.add('hidden'); $('inputBonus').value = '';
     $('cbTax').checked = false; $('inputTax').classList.add('hidden'); $('inputTax').value = '';
@@ -203,7 +225,12 @@ function initPayroll() {
         $('payslipHistorySection').classList.add('hidden');
     }
 
-    calculatePayslip();
+    updatePayslipPayPeriod();
+  };
+
+  $('prevPayPeriod').onclick = () => shiftPayslipPayPeriod(-1);
+  $('nextPayPeriod').onclick = () => {
+    if (currentPayPeriod.end < getCurrentPayPeriod().end) shiftPayslipPayPeriod(1);
   };
 
   $('cbBonus').onchange = (e) => { $('inputBonus').classList.toggle('hidden', !e.target.checked); calculatePayslip(); };
