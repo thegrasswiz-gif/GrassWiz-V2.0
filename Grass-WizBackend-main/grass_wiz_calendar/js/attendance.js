@@ -29,7 +29,7 @@ function calculateProfileStats() {
   $('legendPresent').textContent = presentCount;
   $('legendAbsent').textContent = absentCount;
   $('profDaysWorkedCounter').textContent = `${daysWorked} / 110`;
-  $('profDailyRate').textContent = `$${WEEKDAY_PAY.toLocaleString(undefined, {minimumFractionDigits:2})}`;
+  $('profDailyRate').textContent = `$${WEEKDAY_PAY.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
 
   let period = getCurrentPayPeriod();
   let accumulatedPay = 0;
@@ -45,7 +45,7 @@ function calculateProfileStats() {
     }
   });
 
-  $('profAccumulatedPay').textContent = `$${accumulatedPay.toLocaleString(undefined, {minimumFractionDigits:2})}`;
+  $('profAccumulatedPay').textContent = `$${accumulatedPay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
 }
 
 window.changeAttMonth = (offset) => {

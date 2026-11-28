@@ -3,6 +3,10 @@
 // Shared look for the printed payslip, used by the live payslip and history reprints
 const PAYSLIP_CSS = 'body { font-family: Arial, sans-serif; padding: 20px; color: #000; } .payslip-doc { max-width: 800px; margin: 0 auto; border: 1px solid #ccc; padding: 20px; } .payslip-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; } .payslip-header h1 { margin: 0; font-size: 24px; text-transform: uppercase; } .payslip-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; margin-bottom: 20px; border-bottom: 1px solid #ccc; padding-bottom: 10px; } .meta-row { display: flex; justify-content: space-between; } .payslip-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px; } .payslip-table th { text-align: left; border-bottom: 1px solid #000; padding: 8px 4px; } .payslip-table td { padding: 8px 4px; border-bottom: 1px solid #eee; } .payslip-table .amount { text-align: right; } .payslip-totals { display: flex; justify-content: flex-end; font-size: 14px; font-weight: bold; border-top: 2px solid #000; padding-top: 10px; } .net-pay-box { background: #f0f0f0; padding: 10px; margin-top: 20px; text-align: right; font-size: 18px; font-weight: bold; border: 1px solid #000; }';
 
+function formatPayAmount(amount) {
+  return Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 // The full printed payslip. d = { name, department, nis, trn, periodEnd,
 // periodNum, basicPay, bonus, tax, advance, absences, netPay, ytd, ytdLabel, subtitle }
 function payslipDocHTML(d) {
@@ -20,23 +24,23 @@ function payslipDocHTML(d) {
   html += '</div></div>';
 
   html += '<table class="payslip-table"><thead><tr><th>Earnings</th><th class="amount">AMOUNT</th><th>Deductions</th><th class="amount">AMOUNT</th></tr></thead><tbody>';
-  html += '<tr><td>Basic Pay</td><td class="amount">$' + d.basicPay.toLocaleString(undefined, {minimumFractionDigits:2}) + '</td><td>Salary Advance</td><td class="amount">$' + d.advance.toLocaleString(undefined, {minimumFractionDigits:2}) + '</td></tr>';
+  html += '<tr><td>Basic Pay</td><td class="amount">$' + formatPayAmount(d.basicPay) + '</td><td>Salary Advance</td><td class="amount">$' + formatPayAmount(d.advance) + '</td></tr>';
 
   if (d.absences > 0) {
       html += '<tr><td></td><td class="amount"></td><td>Absent ' + d.absences + ' Days</td><td class="amount">$0.00</td></tr>';
   }
   if (d.bonus > 0) {
-      html += '<tr><td>Bonus</td><td class="amount">$' + d.bonus.toLocaleString(undefined, {minimumFractionDigits:2}) + '</td><td></td><td></td></tr>';
+      html += '<tr><td>Bonus</td><td class="amount">$' + formatPayAmount(d.bonus) + '</td><td></td><td></td></tr>';
   }
   if (d.tax > 0) {
-      html += '<tr><td></td><td class="amount"></td><td>Tax</td><td class="amount">$' + d.tax.toLocaleString(undefined, {minimumFractionDigits:2}) + '</td></tr>';
+      html += '<tr><td></td><td class="amount"></td><td>Tax</td><td class="amount">$' + formatPayAmount(d.tax) + '</td></tr>';
   }
 
   html += '</tbody></table>';
-  html += '<div class="payslip-totals"><div style="margin-right: 20px;">TOTALS: $' + (d.basicPay + d.bonus).toLocaleString(undefined, {minimumFractionDigits:2}) + '</div>';
-  html += '<div>DEDUCTIONS: $' + (d.tax + d.advance).toLocaleString(undefined, {minimumFractionDigits:2}) + '</div></div>';
-  html += '<div class="net-pay-box">NET PAY: $' + d.netPay.toLocaleString(undefined, {minimumFractionDigits:2}) + '</div>';
-  html += '<div style="margin-top:20px; font-size:12px;"><strong>' + esc(d.ytdLabel || 'Year-to-Date Gross:') + '</strong> $' + d.ytd.toLocaleString(undefined, {minimumFractionDigits:2}) + '</div></div>';
+  html += '<div class="payslip-totals"><div style="margin-right: 20px;">TOTALS: $' + formatPayAmount(d.basicPay + d.bonus) + '</div>';
+  html += '<div>DEDUCTIONS: $' + formatPayAmount(d.tax + d.advance) + '</div></div>';
+  html += '<div class="net-pay-box">NET PAY: $' + formatPayAmount(d.netPay) + '</div>';
+  html += '<div style="margin-top:20px; font-size:12px;"><strong>' + esc(d.ytdLabel || 'Year-to-Date Gross:') + '</strong> $' + formatPayAmount(d.ytd) + '</div></div>';
   return html;
 }
 
@@ -79,8 +83,8 @@ window.viewHistoricalPayslip = (slipId) => {
     html += '<div class="meta-row"><strong>Per. No:</strong> <span>' + slip.period_num + '</span></div>';
     html += '</div></div>';
 
-    html += '<div class="net-pay-box">NET PAY: $' + Number(slip.net_pay).toLocaleString(undefined, {minimumFractionDigits:2}) + '</div>';
-    html += '<div style="margin-top:20px; font-size:12px;"><strong>Year-to-Date Gross at time of payment:</strong> $' + Number(slip.ytd_gross).toLocaleString(undefined, {minimumFractionDigits:2}) + '</div></div>';
+    html += '<div class="net-pay-box">NET PAY: $' + formatPayAmount(slip.net_pay) + '</div>';
+    html += '<div style="margin-top:20px; font-size:12px;"><strong>Year-to-Date Gross at time of payment:</strong> $' + formatPayAmount(slip.ytd_gross) + '</div></div>';
   }
 
   html += '</body></html>';
@@ -125,8 +129,8 @@ function calculatePayslip() {
 
   $('calcDaysWorked').textContent = weekdaysWorked + satsWorked;
   $('calcAbsences').textContent = absences;
-  $('calcGrossPay').textContent = gross.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
-  $('calcLiveNetPay').textContent = netPay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  $('calcGrossPay').textContent = formatPayAmount(gross);
+  $('calcLiveNetPay').textContent = formatPayAmount(netPay);
 }
 
 function generatePayslipHTML(isPreview = false) {
@@ -215,7 +219,7 @@ function initPayroll() {
             row.innerHTML = `
                 <span>Period Ending: <strong>${fmtDate(slip.period_end)}</strong></span> 
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <span>Net: <strong>$${Number(slip.net_pay).toLocaleString(undefined, {minimumFractionDigits:2})}</strong></span>
+                    <span>Net: <strong>$${formatPayAmount(slip.net_pay)}</strong></span>
                     <button class="small secondary" onclick="viewHistoricalPayslip('${slip.id}')"><i class="fas fa-eye"></i> View</button>
                 </div>
             `;
